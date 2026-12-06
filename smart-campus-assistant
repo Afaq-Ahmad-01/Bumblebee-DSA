@@ -1,0 +1,778 @@
+#include <iostream>
+#include <string>
+using namespace std;
+
+string toUpperCase(string text)
+{
+    for (int i = 0; i < text.length(); i++)
+    {
+        if (text[i] >= 'a' && text[i] <= 'z')
+            text[i] = text[i] - 'a' + 'A';
+    }
+
+    return text;
+}
+
+class Course
+{
+public:
+    string code;
+    string name;
+    string department;
+    string program;
+    int creditHours;
+
+    Course()
+    {
+        code = "";
+        name = "";
+        department = "";
+        program = "";
+        creditHours = 0;
+    }
+
+    Course(string c, string n, string d, string p, int credits)
+    {
+        code = c;
+        name = n;
+        department = d;
+        program = p;
+        creditHours = credits;
+    }
+
+    void display() const
+    {
+        cout << code << " | " << name
+            << " | " << department
+            << " | " << program
+            << " | " << creditHours << " credits";
+    }
+};
+
+struct CourseNode
+{
+    Course course;
+    CourseNode* left;
+    CourseNode* right;
+
+    CourseNode(Course c)
+    {
+        course = c;
+        left = nullptr;
+        right = nullptr;
+    }
+};
+
+class CourseCatalog
+{
+private:
+    CourseNode* root;
+
+    CourseNode* insert(CourseNode* node, Course course)
+    {
+        if (node == nullptr)
+            return new CourseNode(course);
+
+        if (course.code < node->course.code)
+            node->left = insert(node->left, course);
+        else if (course.code > node->course.code)
+            node->right = insert(node->right, course);
+        else
+            node->course = course;
+
+        return node;
+    }
+
+    CourseNode* search(CourseNode* node, string code)
+    {
+        if (node == nullptr)
+            return nullptr;
+
+        if (code == node->course.code)
+            return node;
+
+        if (code < node->course.code)
+            return search(node->left, code);
+
+        return search(node->right, code);
+    }
+
+    CourseNode* findMinimum(CourseNode* node)
+    {
+        while (node != nullptr && node->left != nullptr)
+            node = node->left;
+
+        return node;
+    }
+
+    CourseNode* remove(CourseNode* node, string code)
+    {
+        if (node == nullptr)
+            return nullptr;
+
+        if (code < node->course.code)
+        {
+            node->left = remove(node->left, code);
+        }
+        else if (code > node->course.code)
+        {
+            node->right = remove(node->right, code);
+        }
+        else
+        {
+            // Zero children or one child
+            if (node->left == nullptr)
+            {
+                CourseNode* temp = node->right;
+                delete node;
+                return temp;
+            }
+
+            if (node->right == nullptr)
+            {
+                CourseNode* temp = node->left;
+                delete node;
+                return temp;
+            }
+
+            // Two children
+            CourseNode* successor = findMinimum(node->right);
+            node->course = successor->course;
+            node->right = remove(
+                node->right,
+                successor->course.code
+            );
+        }
+
+        return node;
+    }
+
+    void preorder(CourseNode* node)
+    {
+        if (node == nullptr)
+            return;
+
+        cout << "  ";
+        node->course.display();
+        cout << endl;
+
+        preorder(node->left);
+        preorder(node->right);
+    }
+
+    void inorder(CourseNode* node)
+    {
+        if (node == nullptr)
+            return;
+
+        inorder(node->left);
+
+        cout << "  ";
+        node->course.display();
+        cout << endl;
+
+        inorder(node->right);
+    }
+
+    void postorder(CourseNode* node)
+    {
+        if (node == nullptr)
+            return;
+
+        postorder(node->left);
+        postorder(node->right);
+
+        cout << "  ";
+        node->course.display();
+        cout << endl;
+    }
+
+    void clear(CourseNode* node)
+    {
+        if (node == nullptr)
+            return;
+
+        clear(node->left);
+        clear(node->right);
+        delete node;
+    }
+
+    int count(CourseNode* node)
+    {
+        if (node == nullptr)
+            return 0;
+
+        return 1 + count(node->left) + count(node->right);
+    }
+
+public:
+    CourseCatalog()
+    {
+        root = nullptr;
+    }
+
+    ~CourseCatalog()
+    {
+        clear(root);
+    }
+
+    void insert(Course course)
+    {
+        course.code = toUpperCase(course.code);
+        root = insert(root, course);
+    }
+
+    bool search(string code, Course& result)
+    {
+        CourseNode* found = search(root, toUpperCase(code));
+
+        if (found == nullptr)
+            return false;
+
+        result = found->course;
+        return true;
+    }
+
+    bool remove(string code)
+    {
+        code = toUpperCase(code);
+
+        if (search(root, code) == nullptr)
+            return false;
+
+        root = remove(root, code);
+        return true;
+    }
+
+    void displayPreorder()
+    {
+        if (root == nullptr)
+            cout << "  The catalog is empty.\n";
+        else
+            preorder(root);
+    }
+
+    void displayInorder()
+    {
+        if (root == nullptr)
+            cout << "  The catalog is empty.\n";
+        else
+            inorder(root);
+    }
+
+    void displayPostorder()
+    {
+        if (root == nullptr)
+            cout << "  The catalog is empty.\n";
+        else
+            postorder(root);
+    }
+
+    int size()
+    {
+        return count(root);
+    }
+
+    bool isEmpty()
+    {
+        return root == nullptr;
+    }
+
+    void reset()
+    {
+        clear(root);
+        root = nullptr;
+    }
+};
+
+// ------------------------------------------------------------
+// Course hierarchy using linked lists
+// Department -> Program -> Course
+// ------------------------------------------------------------
+struct HierarchyCourseNode
+{
+    Course course;
+    HierarchyCourseNode* next;
+
+    HierarchyCourseNode(Course c)
+    {
+        course = c;
+        next = nullptr;
+    }
+};
+
+struct ProgramNode
+{
+    string name;
+    HierarchyCourseNode* courses;
+    ProgramNode* next;
+
+    ProgramNode(string n)
+    {
+        name = n;
+        courses = nullptr;
+        next = nullptr;
+    }
+};
+
+struct DepartmentNode
+{
+    string name;
+    ProgramNode* programs;
+    DepartmentNode* next;
+
+    DepartmentNode(string n)
+    {
+        name = n;
+        programs = nullptr;
+        next = nullptr;
+    }
+};
+
+class CourseHierarchy
+{
+private:
+    DepartmentNode* departments;
+
+    DepartmentNode* findDepartment(string name)
+    {
+        DepartmentNode* current = departments;
+
+        while (current != nullptr)
+        {
+            if (current->name == name)
+                return current;
+
+            current = current->next;
+        }
+
+        return nullptr;
+    }
+
+    ProgramNode* findProgram(DepartmentNode* department,
+        string name)
+    {
+        ProgramNode* current = department->programs;
+
+        while (current != nullptr)
+        {
+            if (current->name == name)
+                return current;
+
+            current = current->next;
+        }
+
+        return nullptr;
+    }
+
+    void clearDepartments(DepartmentNode* department)
+    {
+        if (department == nullptr)
+            return;
+
+        clearDepartments(department->next);
+
+        while (department->programs != nullptr)
+        {
+            ProgramNode* program = department->programs;
+            department->programs = program->next;
+
+            while (program->courses != nullptr)
+            {
+                HierarchyCourseNode* course = program->courses;
+                program->courses = course->next;
+                delete course;
+            }
+
+            delete program;
+        }
+
+        delete department;
+    }
+
+    void displayHierarchy(DepartmentNode* department)
+    {
+        if (department == nullptr)
+            return;
+
+        cout << department->name << endl;
+
+        ProgramNode* program = department->programs;
+
+        while (program != nullptr)
+        {
+            cout << "  " << program->name << endl;
+
+            HierarchyCourseNode* course = program->courses;
+
+            while (course != nullptr)
+            {
+                cout << "    ";
+                course->course.display();
+                cout << endl;
+                course = course->next;
+            }
+
+            program = program->next;
+        }
+
+        displayHierarchy(department->next);
+    }
+
+public:
+    CourseHierarchy()
+    {
+        departments = nullptr;
+    }
+
+    ~CourseHierarchy()
+    {
+        clearDepartments(departments);
+    }
+
+    void insert(Course course)
+    {
+        course.code = toUpperCase(course.code);
+
+        DepartmentNode* department =
+            findDepartment(course.department);
+
+        if (department == nullptr)
+        {
+            department = new DepartmentNode(course.department);
+            department->next = departments;
+            departments = department;
+        }
+
+        ProgramNode* program =
+            findProgram(department, course.program);
+
+        if (program == nullptr)
+        {
+            program = new ProgramNode(course.program);
+            program->next = department->programs;
+            department->programs = program;
+        }
+
+        HierarchyCourseNode* current = program->courses;
+
+        while (current != nullptr)
+        {
+            if (current->course.code == course.code)
+            {
+                current->course = course;
+                return;
+            }
+
+            current = current->next;
+        }
+
+        HierarchyCourseNode* node =
+            new HierarchyCourseNode(course);
+
+        node->next = program->courses;
+        program->courses = node;
+    }
+
+    bool remove(string code)
+    {
+        code = toUpperCase(code);
+
+        DepartmentNode* department = departments;
+
+        while (department != nullptr)
+        {
+            ProgramNode* program = department->programs;
+
+            while (program != nullptr)
+            {
+                HierarchyCourseNode* current = program->courses;
+                HierarchyCourseNode* previous = nullptr;
+
+                while (current != nullptr)
+                {
+                    if (current->course.code == code)
+                    {
+                        if (previous == nullptr)
+                            program->courses = current->next;
+                        else
+                            previous->next = current->next;
+
+                        delete current;
+                        return true;
+                    }
+
+                    previous = current;
+                    current = current->next;
+                }
+
+                program = program->next;
+            }
+
+            department = department->next;
+        }
+
+        return false;
+    }
+
+    void display()
+    {
+        if (departments == nullptr)
+        {
+            cout << "(empty hierarchy)\n";
+            return;
+        }
+
+        displayHierarchy(departments);
+    }
+
+    void reset()
+    {
+        clearDepartments(departments);
+        departments = nullptr;
+    }
+};
+
+Course readCourse()
+{
+    Course course;
+
+    cout << "Course code: ";
+    getline(cin, course.code);
+
+    cout << "Course name: ";
+    getline(cin, course.name);
+
+    cout << "Department: ";
+    getline(cin, course.department);
+
+    cout << "Program: ";
+    getline(cin, course.program);
+
+    cout << "Credit hours: ";
+    cin >> course.creditHours;
+    cin.ignore();
+
+    course.code = toUpperCase(course.code);
+
+    return course;
+}
+
+void addDemoData(CourseCatalog& catalog,
+    CourseHierarchy& hierarchy)
+{
+    Course courses[] =
+    {
+        Course("CS101", "Programming Fundamentals",
+               "Computer Science", "BSCS", 3),
+
+        Course("CS201", "Data Structures",
+               "Computer Science", "BSCS", 4),
+
+        Course("CS301", "Algorithms",
+               "Computer Science", "BSCS", 4),
+
+        Course("SE210", "Software Engineering",
+               "Computer Science", "BSSE", 3),
+
+        Course("SE310", "Software Design",
+               "Computer Science", "BSSE", 3),
+
+        Course("MTH101", "Calculus I",
+               "Mathematics", "BS Mathematics", 3),
+
+        Course("MTH201", "Linear Algebra",
+               "Mathematics", "BS Mathematics", 3),
+
+        Course("PHY101", "Applied Physics",
+               "Physics", "BS Physics", 3),
+
+        Course("EE201", "Digital Logic",
+               "Electrical Engineering", "BSEE", 4)
+    };
+
+    for (int i = 0; i < 9; i++)
+    {
+        catalog.insert(courses[i]);
+        hierarchy.insert(courses[i]);
+    }
+}
+
+void runTest()
+{
+    cout << "\nTest Results\n";
+
+    CourseCatalog catalog;
+    CourseHierarchy hierarchy;
+
+    catalog.insert(
+        Course("CS101", "Programming Fundamentals",
+            "Computer Science", "BSCS", 3));
+
+    catalog.insert(
+        Course("CS201", "Data Structures",
+            "Computer Science", "BSCS", 4));
+
+    Course found;
+
+    cout << "Insert and search: "
+        << (catalog.search("CS201", found) ? "PASS" : "FAIL")
+        << endl;
+
+    cout << "Delete: "
+        << (catalog.remove("CS201") ? "PASS" : "FAIL")
+        << endl;
+
+    cout << "Delete final course: "
+        << (catalog.remove("CS101") &&
+            catalog.isEmpty() ? "PASS" : "FAIL")
+        << endl;
+
+    cout << "Search from empty catalog: "
+        << (!catalog.search("CS101", found) ? "PASS" : "FAIL")
+        << endl;
+}
+
+void displayMenu()
+{
+    cout << "\n========================================\n";
+    cout << "      Module 4 - Course Catalog\n";
+    cout << "========================================\n";
+    cout << "1. Insert or update course\n";
+    cout << "2. Search course\n";
+    cout << "3. Delete course\n";
+    cout << "4. Preorder traversal\n";
+    cout << "5. Inorder traversal\n";
+    cout << "6. Postorder traversal\n";
+    cout << "7. Display hierarchy\n";
+    cout << "8. Reset demonstration data\n";
+    cout << "9. Run test cases\n";
+    cout << "10. Show number of courses\n";
+    cout << "0. Exit\n";
+    cout << "Choice: ";
+}
+
+int main()
+{
+    CourseCatalog catalog;
+    CourseHierarchy hierarchy;
+
+    addDemoData(catalog, hierarchy);
+
+    while (true)
+    {
+        displayMenu();
+
+        int choice;
+
+        if (!(cin >> choice))
+        {
+            cout << "Invalid input. Please enter a number.\n";
+            cin.clear();
+            cin.ignore(1000, '\n');
+            continue;
+        }
+
+        cin.ignore();
+
+        if (choice == 0)
+        {
+            cout << "Goodbye.\n";
+            break;
+        }
+
+        if (choice == 1)
+        {
+            Course course = readCourse();
+
+            if (course.code == "")
+            {
+                cout << "Course code cannot be empty.\n";
+                continue;
+            }
+
+            catalog.insert(course);
+            hierarchy.insert(course);
+
+            cout << "Course inserted or updated.\n";
+        }
+        else if (choice == 2)
+        {
+            string code;
+            cout << "Course code: ";
+            getline(cin, code);
+
+            Course course;
+
+            if (catalog.search(code, course))
+            {
+                cout << "Found: ";
+                course.display();
+                cout << endl;
+            }
+            else
+            {
+                cout << "Course not found.\n";
+            }
+        }
+        else if (choice == 3)
+        {
+            string code;
+            cout << "Course code: ";
+            getline(cin, code);
+
+            if (catalog.remove(code))
+            {
+                hierarchy.remove(code);
+                cout << "Course deleted.\n";
+            }
+            else
+            {
+                cout << "Course not found.\n";
+            }
+        }
+        else if (choice == 4)
+        {
+            cout << "Preorder Traversal:\n";
+            catalog.displayPreorder();
+        }
+        else if (choice == 5)
+        {
+            cout << "Inorder Traversal:\n";
+            catalog.displayInorder();
+        }
+        else if (choice == 6)
+        {
+            cout << "Postorder Traversal:\n";
+            catalog.displayPostorder();
+        }
+        else if (choice == 7)
+        {
+            cout << "Department -> Program -> Course:\n";
+            hierarchy.display();
+        }
+        else if (choice == 8)
+        {
+            catalog.reset();
+            hierarchy.reset();
+            addDemoData(catalog, hierarchy);
+
+            cout << "Demonstration data restored.\n";
+        }
+        else if (choice == 9)
+        {
+            runTest();
+        }
+        else if (choice == 10)
+        {
+            cout << "Number of courses: "
+                << catalog.size() << endl;
+        }
+        else
+        {
+            cout << "Invalid menu choice.\n";
+        }
+    }
+
+    return 0;
+}
